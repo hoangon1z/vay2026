@@ -1,0 +1,11 @@
+[Unit]
+Description=Encrypted database backup for Finance Web
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/finance/current
+ExecStart=/usr/bin/docker compose --project-name finance --env-file /opt/finance/shared/deploy.env -f deploy/compose.yaml --profile ops run --rm -T maintenance
+TimeoutStartSec=30min
+Nice=10

@@ -1,0 +1,57 @@
+{
+  "name": "finance-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k -n web,api \"npm:dev:web\" \"npm:dev:api\"",
+    "build": "tsc -b && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -b",
+    "lint": "eslint .",
+    "dev:web": "vite",
+    "dev:api": "node --env-file-if-exists=.env --watch server/index.mjs",
+    "test:api": "node --test server/*.test.mjs",
+    "test:ui": "vitest run src/features",
+    "admin:create": "node --env-file-if-exists=.env server/create-admin.mjs",
+    "start": "node --env-file-if-exists=.env server/index.mjs",
+    "db:backup": "node --env-file-if-exists=.env server/backup.mjs backup",
+    "db:restore": "node --env-file-if-exists=.env server/backup.mjs restore",
+    "db:rotate-key": "node --env-file-if-exists=.env server/rotate-key.mjs",
+    "secrets:init": "node --env-file-if-exists=.env server/init-secrets.mjs",
+    "db:reconcile": "node --env-file-if-exists=.env server/reconcile.mjs"
+  },
+  "dependencies": {
+    "@fontsource/montserrat": "^5.3.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.4",
+    "fflate": "^0.8.3",
+    "helmet": "^8.3.0",
+    "lucide-react": "^1.71.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.5",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.0.7",
+    "eslint": "^10.14.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.7",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.7"
+  }
+}

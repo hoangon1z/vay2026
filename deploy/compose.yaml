@@ -1,0 +1,86 @@
+services:
+  app:
+    image: finance-web:${RELEASE_TAG:-local}
+    build: ..
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=512
+      ADMIN_MFA_ENABLED: ${ADMIN_MFA_ENABLED:-0}
+      ADMIN_STEP_UP_ENABLED: ${ADMIN_STEP_UP_ENABLED:-0}
+      API_HOST: 0.0.0.0
+      APP_ORIGINS: https://${APP_DOMAIN:?Set APP_DOMAIN}
+      DATABASE_PATH: /app/server/data/app.sqlite
+      DATA_KEY_FILE: /run/secrets/data_key
+      AUDIT_KEY_FILE: /run/secrets/audit_key
+      TRUST_PROXY: loopback,${PROXY_IP:-172.30.0.2}/32
+    volumes:
+      - ${APP_DATA_DIRECTORY:-app_data}:/app/server/data
+    secrets:
+      - data_key
+      - audit_key
+    # No public port; the HTTPS reverse proxy is the only entry point.
+    networks:
+      private:
+        ipv4_address: ${APP_IP:-172.30.0.3}
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 256
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  proxy:
+    depends_on:
+      app:
+        condition: service_healthy
+    image: caddy:2
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      private:
+        ipv4_address: ${PROXY_IP:-172.30.0.2}
+  maintenance:
+    image: finance-web:${RELEASE_TAG:-local}
+    profiles: [ops]
+    user: "1000:1000"
+    environment:
+      DATABASE_PATH: /app/server/data/app.sqlite
+      DATA_KEY_FILE: /run/secrets/data_key
+      AUDIT_KEY_FILE: /run/secrets/audit_key
+      BACKUP_KEY_FILE: /run/secrets/backup_key
+    volumes:
+      - ${APP_DATA_DIRECTORY:-app_data}:/app/server/data
+      - ${APP_BACKUP_DIRECTORY:-../backups}:/backups
+    secrets: [data_key, audit_key, backup_key]
+    entrypoint: [node]
+    command: [server/backup.mjs, backup, --directory, /backups]
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  app_data:
+  caddy_data:
+  caddy_config:
+networks:
+  private:
+    ipam:
+      config:
+        - subnet: ${PRIVATE_SUBNET:-172.30.0.0/24}
+secrets:
+  data_key:
+    file: ${DATA_KEY_SOURCE:?Set DATA_KEY_SOURCE}
+  audit_key:
+    file: ${AUDIT_KEY_SOURCE:?Set AUDIT_KEY_SOURCE}
+
+  backup_key:
+    file: ${BACKUP_KEY_SOURCE:-/nonexistent/backup-key-not-configured}

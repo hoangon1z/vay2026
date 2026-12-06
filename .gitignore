@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+*.fwbak
+*.fwbak.json
+secrets/
+backups/
+server/data/
+Ảnh màn hình *.png
+*.png.bak
+.DS_Store
